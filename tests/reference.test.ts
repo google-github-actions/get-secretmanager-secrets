@@ -131,6 +131,18 @@ test('#parseSecretsRefs', { concurrency: true }, async (suite) => {
       ],
     },
     {
+      name: 'trailing comma',
+      input: 'output1:project/secret,',
+      location: '',
+      expected: [new Reference('output1:project/secret')],
+    },
+    {
+      name: 'empty entries between values',
+      input: 'output1:project/secret,,output2:project/secret',
+      location: '',
+      expected: [new Reference('output1:project/secret'), new Reference('output2:project/secret')],
+    },
+    {
       name: 'invalid input',
       input: 'not/valid',
       location: '',
