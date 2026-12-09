@@ -20,7 +20,7 @@ import assert from 'node:assert';
 import { Reference, parseSecretsRefs } from '../src/reference';
 
 test('Reference', { concurrency: true }, async (suite) => {
-  const cases = [
+  const cases: { input: string; expected?: string; error?: RegExp }[] = [
     {
       input: 'out:projects/my-project/secrets/my-secret/versions/123',
       expected: 'projects/my-project/secrets/my-secret/versions/123',
@@ -51,15 +51,15 @@ test('Reference', { concurrency: true }, async (suite) => {
     },
     {
       input: '',
-      error: 'TypeError',
+      error: /missing destination/,
     },
     {
       input: 'projects/my-project/secrets/my-secret/versions/123',
-      error: 'TypeError',
+      error: /missing destination/,
     },
     {
       input: 'out:projects/my-project/pandas/my-location/secrets/my-secret',
-      error: 'TypeErorr',
+      error: /unknown format/,
     },
   ];
 
@@ -71,9 +71,12 @@ test('Reference', { concurrency: true }, async (suite) => {
       });
     } else if (tc.error) {
       await suite.test(`errors on "${tc.input}"`, async () => {
-        await assert.rejects(async () => {
-          new Reference(tc.input);
-        }, tc.error);
+        await assert.rejects(
+          async () => {
+            new Reference(tc.input);
+          },
+          { name: 'TypeError', message: tc.error },
+        );
       });
     }
   }
@@ -128,10 +131,22 @@ test('#parseSecretsRefs', { concurrency: true }, async (suite) => {
       ],
     },
     {
+      name: 'trailing comma',
+      input: 'output1:project/secret,',
+      location: '',
+      expected: [new Reference('output1:project/secret')],
+    },
+    {
+      name: 'empty entries between values',
+      input: 'output1:project/secret,,output2:project/secret',
+      location: '',
+      expected: [new Reference('output1:project/secret'), new Reference('output2:project/secret')],
+    },
+    {
       name: 'invalid input',
       input: 'not/valid',
       location: '',
-      error: 'Invalid reference',
+      error: /Invalid reference/,
     },
   ];
 
@@ -141,9 +156,12 @@ test('#parseSecretsRefs', { concurrency: true }, async (suite) => {
         const actual = parseSecretsRefs(tc.input);
         assert.deepStrictEqual(actual, tc.expected);
       } else if (tc.error) {
-        await assert.rejects(async () => {
-          parseSecretsRefs(tc.input);
-        }, tc.error);
+        await assert.rejects(
+          async () => {
+            parseSecretsRefs(tc.input);
+          },
+          { name: 'TypeError', message: tc.error },
+        );
       }
     });
   }

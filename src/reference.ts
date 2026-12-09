@@ -141,6 +141,12 @@ export function parseSecretsRefs(input: string): Reference[] {
   for (const line of input.split(/\r|\n/)) {
     const pieces = parseCSV(line);
     for (const piece of pieces) {
+      // parseCSV leaves empty entries behind when the input has a stray comma,
+      // e.g. "token:project/secret,". Blank lines are already ignored, so
+      // ignore these too instead of failing on a reference nobody wrote.
+      if (!piece) {
+        continue;
+      }
       secrets.push(new Reference(piece));
     }
   }
